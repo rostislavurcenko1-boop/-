@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Англицизмы и их синонимы — Обучающая игра</title>
+    <!-- Подключаем шрифт Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Подключаем Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e1b4b 50%, #312e81 100%);
+            min-height: 100vh;
+            color: #1e293b;
+        }
+
+        /* Плавные анимации переходов экранов */
+        .fade-in {
+            animation: fadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(12px) scale(0.99);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        /* Анимация появления карточки */
+        .card-hover {
+            transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Анимация кнопок ответов */
+        .option-btn {
+            transition: all 0.2s ease;
+        }
+        .option-btn:not(:disabled):hover {
+            transform: translateX(4px);
+            border-color: #6366f1;
+            background-color: #eef2ff;
+        }
+        .option-btn:not(:disabled):active {
+            transform: scale(0.99);
+        }
+
+        /* Кастомный скроллбар для разбора ответов */
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 10px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4 sm:p-6 md:p-8 antialiased">
+
+    <!-- Основной контейнер приложения -->
+    <main id="app" class="w-full max-w-4xl mx-auto">
+
+        <!-- ==========================================
+             ЭКРАН 1: ГЛАВНОЕ МЕНЮ
+             ========================================== -->
+        <section id="menu-screen" class="fade-in">
+            <!-- Шапка -->
+            <div class="text-center mb-8 sm:mb-10 text-white">
+                <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 backdrop-blur-sm border border-white/20 text-indigo-200 text-sm font-medium mb-4">
+                    <span>🎓</span> Интерактивный тренажер по русскому языку
+                </div>
+                <h1 class="text-3xl sm:text-4xl md:text-5xl font-extrabold tracking-tight mb-4 bg-clip-text text-transparent bg-gradient-to-r from-white via-indigo-100 to-purple-200">
+                    Англицизмы и их синонимы
+                </h1>
+                <p class="text-indigo-100/90 text-base sm:text-lg max-w-2xl mx-auto leading-relaxed">
+                    Выберите один из 4 тематических билетов. В каждом билете вас ждут 10 вопросов: подберите самый точный русский синоним к популярному заимствованному слову.
+                </p>
+            </div>
+
+            <!-- Сетка билетов (генерируется через JS) -->
+            <div id="tickets-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-6 mb-8">
+                <!-- Карточки будут добавлены сюда -->
+            </div>
+
+            <!-- Нижняя панель с общим прогрессом -->
+            <div class="bg-white/10 backdrop-blur-md border border-white/15 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4 text-white">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-indigo-500/40 flex items-center justify-center text-xl">🏆</div>
+                    <div>
+                        <div class="text-xs uppercase tracking-wider text-indigo-200 font-semibold">Общий прогресс</div>
+                        <div id="total-progress-text" class="text-lg font-bold">0 из 40 правильных ответов</div>
+                    </div>
+                </div>
+                <button onclick="resetProgress()" class="px-4 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-sm font-medium transition border border-white/10 cursor-pointer">
+                    Сбросить рекорды
+                </button>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             ЭКРАН 2: ИГРОВОЙ ПРОЦЕСС (ВИКТОРИНА)
+             ========================================== -->
+        <section id="quiz-screen" class="hidden fade-in">
+            <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100">
+                <!-- Верхняя панель навигации -->
+                <div class="bg-slate-50 border-b border-slate-100 px-5 sm:px-8 py-4 flex items-center justify-between gap-4">
+                    <button onclick="showMenu()" class="inline-flex items-center gap-2 text-slate-600 hover:text-indigo-600 font-medium text-sm sm:text-base transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                        <span>В меню</span>
+                    </button>
+
+                    <div id="quiz-ticket-title" class="text-sm font-bold text-indigo-600 bg-indigo-50 px-3 py-1 rounded-full hidden sm:block">
+                        Билет 1
+                    </div>
+
+                    <div class="flex items-center gap-3 text-sm font-semibold text-slate-700">
+                        <span class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-full flex items-center gap-1.5">
+                            <span>✓</span> <span id="current-score">0</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Прогресс-бар -->
+                <div class="w-full bg-slate-100 h-2">
+                    <div id="progress-bar" class="bg-gradient-to-r from-indigo-500 to-purple-600 h-2 transition-all duration-500 ease-out" style="width: 10%;"></div>
+                </div>
+
+                <!-- Контент вопроса -->
+                <div class="p-6 sm:p-8 md:p-10">
+                    <!-- Номер вопроса -->
+                    <div class="flex items-center justify-between mb-6">
+                        <span id="question-counter" class="text-sm font-semibold text-slate-400 uppercase tracking-wider">
+                            Вопрос 1 из 10
+                        </span>
+                        <span id="question-badge" class="text-xs font-medium px-2.5 py-1 rounded-md bg-slate-100 text-slate-500">
+                            Выберите 1 вариант
+                        </span>
+                    </div>
+
+                    <!-- Карточка с англицизмом -->
+                    <div class="mb-8 text-center sm:text-left">
+                        <div class="text-sm text-indigo-500 font-semibold mb-2">Подберите русский синоним к слову:</div>
+                        <h2 id="question-word" class="text-3xl sm:text-4xl font-extrabold text-slate-900 mb-3 tracking-tight">
+                            Дедлайн
+                        </h2>
+                        <p id="question-context" class="text-slate-600 text-base sm:text-lg bg-slate-50 p-4 rounded-2xl border border-slate-100 italic">
+                            «Нужно сдать отчёт до завтрашнего утра — у нас жёсткий <strong class="text-slate-800 not-italic">дедлайн</strong>.»
+                        </p>
+                    </div>
+
+                    <!-- Варианты ответов -->
+                    <div id="options-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 mb-6">
+                        <!-- Кнопки генерируются через JS -->
+                    </div>
+
+                    <!-- Блок обратной связи (пояснение) -->
+                    <div id="feedback-box" class="hidden rounded-2xl p-5 mb-6 border transition-all">
+                        <div class="flex items-start gap-3">
+                            <div id="feedback-icon" class="text-2xl mt-0.5">✅</div>
+                            <div>
+                                <div id="feedback-title" class="font-bold text-base mb-1">Правильно!</div>
+                                <p id="feedback-explanation" class="text-sm sm:text-base leading-relaxed opacity-90"></p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Кнопка «Далее» -->
+                    <div class="flex justify-end">
+                        <button id="next-btn" onclick="nextQuestion()" class="hidden w-full sm:w-auto px-8 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-base shadow-lg shadow-indigo-200 transition transform active:scale-95 flex items-center justify-center gap-2 cursor-pointer">
+                            <span>Следующий вопрос</span>
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"></path></svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ==========================================
+             ЭКРАН 3: РЕЗУЛЬТАТЫ
+             ========================================== -->
+        <section id="result-screen" class="hidden fade-in">
+            <div class="bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100 p-6 sm:p-8 md:p-10">
+                <!-- Верхняя часть с итоговой оценкой -->
+                <div class="text-center mb-8">
+                    <div id="result-emoji" class="text-6xl mb-4">🎉</div>
+                    <h2 id="result-heading" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2">
+                        Отличный результат!
+                    </h2>
+                    <p id="result-subtitle" class="text-slate-600 text-base sm:text-lg max-w-lg mx-auto">
+                        Вы прекрасно разбираетесь в русских синонимах к заимствованным словам.
+                    </p>
+                </div>
+
+                <!-- Статистика -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4 mb-8 max-w-xl mx-auto">
+                    <div class="bg-indigo-50 rounded-2xl p-4 text-center border border-indigo-100">
+                        <div class="text-xs font-semibold text-indigo-500 uppercase mb-1">Счёт</div>
+                        <div id="result-score" class="text-2xl sm:text-3xl font-extrabold text-indigo-700">8/10</div>
+                    </div>
+                    <div class="bg-purple-50 rounded-2xl p-4 text-center border border-purple-100">
+                        <div class="text-xs font-semibold text-purple-500 uppercase mb-1">Точность</div>
+                        <div id="result-percent" class="text-2xl sm:text-3xl font-extrabold text-purple-700">80%</div>
+                    </div>
+                    <div class="bg-emerald-50 rounded-2xl p-4 text-center border border-emerald-100">
+                        <div class="text-xs font-semibold text-emerald-600 uppercase mb-1">Рекорд</div>
+                        <div id="result-best" class="text-2xl sm:text-3xl font-extrabold text-emerald-700">8/10</div>
+                    </div>
+                </div>
+
+                <!-- Кнопки действий -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-8">
+                    <button onclick="restartTicket()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold shadow-lg shadow-indigo-200 transition cursor-pointer flex items-center justify-center gap-2">
+                        <span>🔄</span> Пройти еще раз
+                    </button>
+                    <button onclick="showMenu()" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold transition cursor-pointer flex items-center justify-center gap-2">
+                        <span>📋</span> Вернуться к билетам
+                    </button>
+                </div>
+
+                <!-- Разбор ответов -->
+                <div class="border-t border-slate-100 pt-6">
+                    <h3 class="text-lg font-bold text-slate-800 mb-4 flex items-center gap-2">
+                        <span>🔍</span> Разбор ваших ответов
+                    </h3>
+                    <div id="review-list" class="space-y-3 max-h-80 overflow-y-auto pr-2 custom-scroll">
+                        <!-- Генерируется через JS -->
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Небольшое модальное окно для подтверждения сброса (вместо confirm()) -->
+    <div id="reset-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-3xl p-6 max-w-sm w-full shadow-2xl text-center fade-in">
+            <div class="text-4xl mb-3">⚠️</div>
+            <h3 class="text-xl font-bold text-slate-900 mb-2">Сбросить рекорды?</h3>
+            <p class="text-slate-600 text-sm mb-6">Все сохранённые результаты по всем 4 билетам будут удалены.</p>
+            <div class="flex gap-3">
+                <button onclick="closeResetModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold transition cursor-pointer">
+                    Отмена
+                </button>
+                <button onclick="confirmResetProgress()" class="flex-1 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold transition cursor-pointer">
+                    Сбросить
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           БАЗА ДАННЫХ ВОПРОСОВ (4 билета по 10 уникальных вопросов = 40 штук)
+           ===================================================================== */
+        const TICKETS_DATA = [
+            {
+                id: 1,
+                title: "Билет 1",
+                subtitle: "Повседневная речь и общение",
+                icon: "💬",
+                gradient: "from-blue-500 to-indigo-600",
+                questions: [
+                    {
+                        word: "Фейк",
+                        context: "«Эта новость оказалась обычным <strong class='text-slate-800 not-italic'>фейком</strong>, не верь ей.»",
+                        options: ["Подделка", "Подсказка", "Случайность", "Новинка"],
+                        correct: 0,
+                        explanation: "Слово «фейк» (от англ. fake) в русском языке точнее всего заменяется словами «подделка», «выдумка» или «ложная новость»."
+                    },
+                    {
+                        word: "Дедлайн",
+                        context: "«У нас жёсткий <strong class='text-slate-800 not-italic'>дедлайн</strong> — проект нужно сдать до пятницы.»",
+                        options: ["Перерыв", "Крайний срок", "Награда", "План работы"],
+                        correct: 1,
+                        explanation: "«Дедлайн» (deadline) означает «крайний срок» или «предельный срок» выполнения какой-либо задачи."
+                    },
+                    {
+                        word: "Хайп",
+                        context: "«Вокруг нового фильма поднялся огромный <strong class='text-slate-800 not-italic'>хайп</strong> в соцсетях.»",
+                        options: ["Скандал", "Тишина", "Шумиха", "Запрет"],
+                        correct: 2,
+                        explanation: "«Хайп» (hype) — это «шумиха», «ажиотаж» или «искусственно раздутая популярность»."
+                    },
+                    {
+                        word: "Лайфхак",
+                        context: "«Я узнал классный <strong class='text-slate-800 not-italic'>лайфхак</strong>, как быстро очистить клавиатуру.»",
+                        options: ["Закон", "Инструкция", "Полезный совет", "Инструмент"],
+                        correct: 2,
+                        explanation: "«Лайфхак» (life hack) — это «полезный совет», «хитрость» или «смекалка», упрощающая жизнь."
+                    },
+                    {
+                        word: "Вайб",
+                        context: "«В этой кофейне очень уютный и тёплый <strong class='text-slate-800 not-italic'>вайб</strong>.»",
+                        options: ["Атмосфера", "Интерьер", "Запах", "Свет"],
+                        correct: 0,
+                        explanation: "«Вайб» (vibe) переводится как «атмосфера», «настроение» или «ощущение» от места, события или человека."
+                    },
+                    {
+                        word: "Кринж",
+                        context: "«Когда я услышал его шутку, испытал настоящий <strong class='text-slate-800 not-italic'>кринж</strong>.»",
+                        options: ["Восторг", "Испанский стыд", "Удивление", "Скука"],
+                        correct: 1,
+                        explanation: "«Кринж» (cringe) — это чувство неловкости за чужие действия, в русском языке также говорят «испанский стыд» или «неловкость»."
+                    },
+                    {
+                        word: "Чилл",
+                        context: "«В выходные у нас по плану полный <strong class='text-slate-800 not-italic'>чилл</strong> дома с сериалами.»",
+                        options: ["Уборка", "Отдых", "Спорт", "Работа"],
+                        correct: 1,
+                        explanation: "«Чилл» (chill) означает «отдых», «расслабление» или «спокойное времяпрепровождение»."
+                    },
+                    {
+                        word: "Абьюз",
+                        context: "«Психологи советуют сразу прекращать отношения, где есть <strong class='text-slate-800 not-italic'>абьюз</strong>.»",
+                        options: ["Насилие", "Ссора", "Обида", "Ревность"],
+                        correct: 0,
+                        explanation: "«Абьюз» (abuse) означает «насилие» (психологическое или физическое) или «жестокое обращение»."
+                    },
+                    {
+                        word: "Фидбэк",
+                        context: "«Мы ждём от вас <strong class='text-slate-800 not-italic'>фидбэк</strong> по поводу проведённого мероприятия.»",
+                        options: ["Деньги", "Отзыв", "Приглашение", "Отказ"],
+                        correct: 1,
+                        explanation: "«Фидбэк» (feedback) в русском языке легко заменяется на «обратная связь», «отклик» или «отзыв»."
+                    },
+                    {
+                        word: "Инсайт",
+                        context: "«После лекции ко мне пришёл неожиданный <strong class='text-slate-800 not-italic'>инсайт</strong>.»",
+                        options: ["Сомнение", "Усталость", "Озарение", "Сон"],
+                        correct: 2,
+                        explanation: "«Инсайт» (insight) — это «озарение», «прозрение» или «внезапное понимание сути проблемы»."
+                    }
+                ]
+            },
+            {
+                id: 2,
+                title: "Билет 2",
+                subtitle: "Бизнес, работа и учеба",
+                icon: "💼",
+                gradient: "from-emerald-500 to-teal-600",
+                questions: [
+                    {
+                        word: "Митинг",
+                        context: "«В десять утра у нас запланирован ежедневный <strong class='text-slate-800 not-italic'>митинг</strong> команды.»",
+                        options: ["Протест", "Совещание", "Обед", "Праздник"],
+                        correct: 1,
+                        explanation: "В деловой среде «митинг» (meeting) означает «совещание», «встреча» или «планёрка»."
+                    },
+                    {
+                        word: "Оффер",
+                        context: "«После трёх собеседований компания наконец прислала мне <strong class='text-slate-800 not-italic'>оффер</strong>.»",
+                        options: ["Отказ", "Счёт", "Предложение о работе", "Увольнение"],
+                        correct: 2,
+                        explanation: "«Оффер» (job offer) — это официальное «предложение о работе» с указанием зарплаты и условий."
+                    },
+                    {
+                        word: "Рекрутинг",
+                        context: "«Наш отдел занимается <strong class='text-slate-800 not-italic'>рекрутингом</strong> IT-специалистов.»",
+                        options: ["Обучением", "Подбором персонала", "Бухгалтерией", "Рекламой"],
+                        correct: 1,
+                        explanation: "«Рекрутинг» (recruiting) — это процесс «подбора персонала» или «найма сотрудников»."
+                    },
+                    {
+                        word: "Скилл",
+                        context: "«Умение выступать на публике — очень полезный <strong class='text-slate-800 not-italic'>скилл</strong>.»",
+                        options: ["Навык", "Характер", "Диплом", "Талант"],
+                        correct: 0,
+                        explanation: "«Скилл» (skill) переводится как «навык», «умение» или «компетенция»."
+                    },
+                    {
+                        word: "Брейншторм",
+                        context: "«Давайте устроим <strong class='text-slate-800 not-italic'>брейншторм</strong>, чтобы придумать название для продукта.»",
+                        options: ["Голосование", "Мозговой штурм", "Перерыв", "Спор"],
+                        correct: 1,
+                        explanation: "«Брейншторм» (brainstorm) — это «мозговой штурм», совместный поиск новых идей."
+                    },
+                    {
+                        word: "Кейс",
+                        context: "«Преподаватель разобрал реальный <strong class='text-slate-800 not-italic'>кейс</strong> из практики компании.»",
+                        options: ["Чемодан", "Случай", "Учебник", "Договор"],
+                        correct: 1,
+                        explanation: "В обучении и бизнесе «кейс» (case) означает «случай», «ситуация» или «пример из практики»."
+                    },
+                    {
+                        word: "Коворкинг",
+                        context: "«Я сегодня работаю не из дома, а из ближайшего <strong class='text-slate-800 not-italic'>коворкинга</strong>.»",
+                        options: ["Кафе", "Общее рабочее пространство", "Библиотека", "Парк"],
+                        correct: 1,
+                        explanation: "«Коворкинг» (coworking) — это «общее рабочее пространство», где можно арендовать стол или кабинет."
+                    },
+                    {
+                        word: "Нетворкинг",
+                        context: "«Конференции отлично подходят для <strong class='text-slate-800 not-italic'>нетворкинга</strong>.»",
+                        options: ["Продаж", "Отдыха", "Завязывания деловых связей", "Чтения"],
+                        correct: 2,
+                        explanation: "«Нетворкинг» (networking) — это «завязывание деловых связей» и расширение круга полезных знакомств."
+                    },
+                    {
+                        word: "Тайм-менеджмент",
+                        context: "«Чтобы всё успевать, нужно освоить основы <strong class='text-slate-800 not-italic'>тайм-менеджмента</strong>.»",
+                        options: ["Управления временем", "Экономики", "Скорочтения", "Медитации"],
+                        correct: 0,
+                        explanation: "«Тайм-менеджмент» (time management) — это «управление временем» или «планирование дня»."
+                    },
+                    {
+                        word: "Коуч",
+                        context: "«Он нанял <strong class='text-slate-800 not-italic'>коуча</strong>, чтобы быстрее достичь карьерных целей.»",
+                        options: ["Юриста", "Наставника", "Бухгалтера", "Секретаря"],
+                        correct: 1,
+                        explanation: "«Коуч» (coach) переводится как «наставник», «тренер» или «консультант по развитию»."
+                    }
+                ]
+            },
+            {
+                id: 3,
+                title: "Билет 3",
+                subtitle: "Интернет, медиа и технологии",
+                icon: "💻",
+                gradient: "from-violet-500 to-purple-600",
+                questions: [
+                    {
+                        word: "Контент",
+                        context: "«Этот блогер делает очень качественный и познавательный <strong class='text-slate-800 not-italic'>контент</strong>.»",
+                        options: ["Оформление", "Содержание", "Реклама", "Компьютер"],
+                        correct: 1,
+                        explanation: "«Контент» (content) — это «содержание» или «наполнение» сайта, блога или канала."
+                    },
+                    {
+                        word: "Юзер",
+                        context: "«Опытный <strong class='text-slate-800 not-italic'>юзер</strong> настроит программу за пару минут.»",
+                        options: ["Программист", "Пользователь", "Владелец", "Хакер"],
+                        correct: 1,
+                        explanation: "«Юзер» (user) — это обычный «пользователь» компьютера, сайта или приложения."
+                    },
+                    {
+                        word: "Апдейт",
+                        context: "«Вчера вышло крупное <strong class='text-slate-800 not-italic'>апдейт</strong> операционной системы.»",
+                        options: ["Удаление", "Обновление", "Поломка", "Скидка"],
+                        correct: 1,
+                        explanation: "«Апдейт» (update) означает «обновление» программы, данных или новостей."
+                    },
+                    {
+                        word: "Баг",
+                        context: "«Тестировщики нашли серьёзный <strong class='text-slate-800 not-italic'>баг</strong> в меню оплаты.»",
+                        options: ["Ошибка", "Вирус", "Секрет", "Подарок"],
+                        correct: 0,
+                        explanation: "«Баг» (bug) в программировании — это «ошибка» или «сбой» в работе программы."
+                    },
+                    {
+                        word: "Девайс",
+                        context: "«Современные <strong class='text-slate-800 not-italic'>девайсы</strong> сильно упрощают быт.»",
+                        options: ["Устройства", "Провода", "Игры", "Сайты"],
+                        correct: 0,
+                        explanation: "«Девайс» (device) — это «устройство», «прибор» или «аппарат»."
+                    },
+                    {
+                        word: "Подкаст",
+                        context: "«По дороге на работу я всегда слушаю любимый <strong class='text-slate-800 not-italic'>подкаст</strong>.»",
+                        options: ["Радио", "Аудиопередача", "Книга", "Песня"],
+                        correct: 1,
+                        explanation: "«Подкаст» (podcast) в русском языке ближе всего к «аудиопередача» или «звуковой выпуск»."
+                    },
+                    {
+                        word: "Стрим",
+                        context: "«Вечером у канала будет праздничный <strong class='text-slate-800 not-italic'>стрим</strong> с ответами на вопросы.»",
+                        options: ["Прямой эфир", "Архив", "Статья", "Фотоальбом"],
+                        correct: 0,
+                        explanation: "«Стрим» (stream) — это «прямой эфир» или «онлайн-трансляция» в интернете."
+                    },
+                    {
+                        word: "Хэштег",
+                        context: "«Добавь <strong class='text-slate-800 not-italic'>хэштег</strong>, чтобы пост увидело больше людей.»",
+                        options: ["Смайлик", "Метка", "Ссылка", "Пароль"],
+                        correct: 1,
+                        explanation: "«Хэштег» (hashtag) — это «метка» или «ключевое слово» со знаком решётки для поиска по темам."
+                    },
+                    {
+                        word: "Фича",
+                        context: "«В новой версии приложения появилась крутая <strong class='text-slate-800 not-italic'>фича</strong>.»",
+                        options: ["Реклама", "Полезная функция", "Ошибка", "Кнопка"],
+                        correct: 1,
+                        explanation: "«Фича» (feature) — это «полезная функция», «возможность» или «особенность» программы."
+                    },
+                    {
+                        word: "Скриншот",
+                        context: "«Сделай <strong class='text-slate-800 not-italic'>скриншот</strong> ошибки и отправь в поддержку.»",
+                        options: ["Снимок экрана", "Копия файла", "Фотография", "Видео"],
+                        correct: 0,
+                        explanation: "«Скриншот» (screenshot) — это «снимок экрана», сохраняющий то, что сейчас отображается на дисплее."
+                    }
+                ]
+            },
+            {
+                id: 4,
+                title: "Билет 4",
+                subtitle: "Мода, еда, спорт и развлечения",
+                icon: "🎨",
+                gradient: "from-amber-500 to-orange-600",
+                questions: [
+                    {
+                        word: "Лук",
+                        context: "«У тебя сегодня очень стильный осенний <strong class='text-slate-800 not-italic'>лук</strong>!»",
+                        options: ["Образ", "Взгляд", "Причёска", "Аксессуар"],
+                        correct: 0,
+                        explanation: "В мире моды «лук» (look) означает «образ», «наряд» или «внешний вид»."
+                    },
+                    {
+                        word: "Фуд-корт",
+                        context: "«Давайте встретимся на <strong class='text-slate-800 not-italic'>фуд-корте</strong> на третьем этаже торгового центра.»",
+                        options: ["Парковке", "Ресторанном дворике", "Кинотеатре", "Магазине"],
+                        correct: 1,
+                        explanation: "«Фуд-корт» (food court) — это «ресторанный дворик» или зона питания в торговом центре."
+                    },
+                    {
+                        word: "Воркаут",
+                        context: "«Каждое утро он выходит на площадку для <strong class='text-slate-800 not-italic'>воркаута</strong>.»",
+                        options: ["Прогулки", "Уличной тренировки", "Отдыха", "Чтения"],
+                        correct: 1,
+                        explanation: "«Воркаут» (workout) — это «тренировка», чаще всего «уличная тренировка» на турниках и брусьях."
+                    },
+                    {
+                        word: "Трейлер",
+                        context: "«Мы посмотрели <strong class='text-slate-800 not-italic'>трейлер</strong>, и фильм выглядит очень интригующе.»",
+                        options: ["Видеоанонс", "Афиша", "Рецензия", "Финал"],
+                        correct: 0,
+                        explanation: "«Трейлер» (trailer) — это короткий «видеоанонс» или рекламный ролик фильма, игры или сериала."
+                    },
+                    {
+                        word: "Дресс-код",
+                        context: "«На вечернем приёме действует строгий <strong class='text-slate-800 not-italic'>дресс-код</strong>.»",
+                        options: ["Правила поведения", "Требования к одежде", "Меню", "Входной билет"],
+                        correct: 1,
+                        explanation: "«Дресс-код» (dress code) — это установленные «требования к одежде» для мероприятия или работы."
+                    },
+                    {
+                        word: "Кастинг",
+                        context: "«Молодая актриса успешно прошла <strong class='text-slate-800 not-italic'>кастинг</strong> на главную роль.»",
+                        options: ["Экзамен", "Отбор", "Съёмки", "Премьера"],
+                        correct: 1,
+                        explanation: "«Кастинг» (casting) — это «отбор» или «кинопробы» актёров, моделей и участников шоу."
+                    },
+                    {
+                        word: "Спойлер",
+                        context: "«Не рассказывай, чем закончилась книга — я не люблю <strong class='text-slate-800 not-italic'>спойлеры</strong>!»",
+                        options: ["Секрет", "Преждевременное раскрытие сюжета", "Критику", "Пересказ"],
+                        correct: 1,
+                        explanation: "«Спойлер» (spoiler) — это «преждевременное раскрытие сюжета», портящее впечатление от фильма или книги."
+                    },
+                    {
+                        word: "Квест",
+                        context: "«На день рождения друзья подарили нам поход на страшный <strong class='text-slate-800 not-italic'>квест</strong>.»",
+                        options: ["Концерт", "Приключенческая игра", "Ресторан", "Музей"],
+                        correct: 1,
+                        explanation: "«Квест» (quest) — это «приключенческая игра» или испытание с поиском решений и выполнением заданий."
+                    },
+                    {
+                        word: "Фуд-трак",
+                        context: "«В парке на фестивале поставили уютный <strong class='text-slate-800 not-italic'>фуд-трак</strong> с бургерами.»",
+                        options: ["Палатка", "Фургон с едой", "Сцена", "Фонтан"],
+                        correct: 1,
+                        explanation: "«Фуд-трак» (food truck) — это «фургон с едой» или передвижное кафе на колёсах."
+                    },
+                    {
+                        word: "Шопинг",
+                        context: "«В субботу мы отправились на долгий <strong class='text-slate-800 not-italic'>шопинг</strong> перед отпуском.»",
+                        options: ["Прогулку", "Поход по магазинам", "Обед", "Спортзал"],
+                        correct: 1,
+                        explanation: "«Шопинг» (shopping) в русском языке точно передаётся выражением «поход по магазинам» или «покупки»."
+                    }
+                ]
+            }
+        ];
+
+        /* =====================================================================
+           СОСТОЯНИЕ ИГРЫ И LOCAL STORAGE
+           ===================================================================== */
+        const STORAGE_KEY = 'anglicisms_game_scores_v1';
+
+        let currentTicket = null;
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let userAnswers = []; // массив объектов { question, selectedIndex, isCorrect }
+        let isAnswered = false;
+
+        // Загрузка сохраненных результатов
+        function loadScores() {
+            try {
+                const data = localStorage.getItem(STORAGE_KEY);
+                return data ? JSON.parse(data) : {};
+            } catch (e) {
+                return {};
+            }
+        }
+
+        // Сохранение лучшего результата для билета
+        function saveBestScore(ticketId, newScore) {
+            const scores = loadScores();
+            const currentBest = scores[ticketId] !== undefined ? scores[ticketId] : -1;
+            if (newScore > currentBest) {
+                scores[ticketId] = newScore;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(scores));
+            }
+            return scores[ticketId];
+        }
+
+        /* =====================================================================
+           ОТОБРАЖЕНИЕ ЭКРАНОВ
+           ===================================================================== */
+        function switchScreen(screenId) {
+            ['menu-screen', 'quiz-screen', 'result-screen'].forEach(id => {
+                const el = document.getElementById(id);
+                if (id === screenId) {
+                    el.classList.remove('hidden');
+                    // Перезапуск анимации fade-in
+                    el.classList.remove('fade-in');
+                    void el.offsetWidth;
+                    el.classList.add('fade-in');
+                } else {
+                    el.classList.add('hidden');
+                }
+            });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function showMenu() {
+            renderTicketsMenu();
+            switchScreen('menu-screen');
+        }
+
+        /* =====================================================================
+           ГЛАВНОЕ МЕНЮ
+           ===================================================================== */
+        function renderTicketsMenu() {
+            const grid = document.getElementById('tickets-grid');
+            const scores = loadScores();
+            let totalBest = 0;
+
+            grid.innerHTML = TICKETS_DATA.map(ticket => {
+                const best = scores[ticket.id];
+                const hasPlayed = best !== undefined;
+                if (hasPlayed) totalBest += best;
+
+                // Определяем цвет и текст бейджа статуса
+                let badgeHTML = '';
+                if (!hasPlayed) {
+                    badgeHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-slate-100 text-slate-500">Не пройден</span>`;
+                } else if (best === 10) {
+                    badgeHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700">★ Идеально: ${best}/10</span>`;
+                } else if (best >= 7) {
+                    badgeHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-indigo-100 text-indigo-700">Рекорд: ${best}/10</span>`;
+                } else {
+                    badgeHTML = `<span class="text-xs font-semibold px-3 py-1 rounded-full bg-amber-100 text-amber-700">Рекорд: ${best}/10</span>`;
+                }
+
+                const progressPercent = hasPlayed ? (best / 10) * 100 : 0;
+
+                return `
+                    <button onclick="startTicket(${ticket.id})" class="card-hover text-left bg-white rounded-3xl p-6 shadow-xl border border-white/80 flex flex-col justify-between h-full cursor-pointer group">
+                        <div>
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${ticket.gradient} text-white flex items-center justify-center text-2xl shadow-md group-hover:scale-110 transition-transform">
+                                    ${ticket.icon}
+                                </div>
+                                ${badgeHTML}
+                            </div>
+                            <h3 class="text-xl font-extrabold text-slate-900 mb-1">${ticket.title}</h3>
+                            <p class="text-slate-600 text-sm mb-5 leading-relaxed">${ticket.subtitle}</p>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between text-xs font-semibold text-slate-400 mb-1.5">
+                                <span>10 вопросов</span>
+                                <span>${hasPlayed ? Math.round(progressPercent) + '%' : 'Начать →'}</span>
+                            </div>
+                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                                <div class="h-full bg-gradient-to-r ${ticket.gradient} rounded-full transition-all duration-500" style="width: ${progressPercent}%"></div>
+                            </div>
+                        </div>
+                    </button>
+                `;
+            }).join('');
+
+            document.getElementById('total-progress-text').textContent = `${totalBest} из 40 правильных ответов`;
+        }
+
+        /* =====================================================================
+           ЛОГИКА ВИКТОРИНЫ
+           ===================================================================== */
+        function startTicket(ticketId) {
+            currentTicket = TICKETS_DATA.find(t => t.id === ticketId);
+            currentQuestionIndex = 0;
+            score = 0;
+            userAnswers = [];
+            isAnswered = false;
+
+            document.getElementById('quiz-ticket-title').textContent = `${currentTicket.title}: ${currentTicket.subtitle}`;
+            document.getElementById('current-score').textContent = score;
+
+            renderQuestion();
+            switchScreen('quiz-screen');
+        }
+
+        function restartTicket() {
+            if (currentTicket) {
+                startTicket(currentTicket.id);
+            }
+        }
+
+        function renderQuestion() {
+            isAnswered = false;
+            const q = currentTicket.questions[currentQuestionIndex];
+            const total = currentTicket.questions.length;
+
+            // Обновление прогресс-бара и счетчиков
+            document.getElementById('question-counter').textContent = `Вопрос ${currentQuestionIndex + 1} из ${total}`;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex) / total) * 100}%`;
+
+            // Слово и контекст
+            document.getElementById('question-word').textContent = q.word;
+            document.getElementById('question-context').innerHTML = q.context;
+
+            // Скрытие фидбэка и кнопки "Далее"
+            const feedbackBox = document.getElementById('feedback-box');
+            feedbackBox.classList.add('hidden');
+            const nextBtn = document.getElementById('next-btn');
+            nextBtn.classList.add('hidden');
+
+            // Меняем текст кнопки на последнем вопросе
+            nextBtn.querySelector('span').textContent =
+                currentQuestionIndex === total - 1 ? 'Посмотреть результаты' : 'Следующий вопрос';
+
+            // Генерация кнопок ответов
+            const optionsContainer = document.getElementById('options-container');
+            const letters = ['А', 'Б', 'В', 'Г'];
+
+            optionsContainer.innerHTML = q.options.map((opt, idx) => `
+                <button onclick="selectAnswer(${idx})" id="opt-btn-${idx}" class="option-btn w-full text-left p-4 rounded-2xl border-2 border-slate-200 bg-white text-slate-800 font-semibold text-base flex items-center gap-3 cursor-pointer">
+                    <span class="w-8 h-8 rounded-xl bg-slate-100 text-slate-500 flex items-center justify-center text-sm font-bold flex-shrink-0 transition-colors" id="opt-letter-${idx}">
+                        ${letters[idx]}
+                    </span>
+                    <span class="leading-snug">${opt}</span>
+                </button>
+            `).join('');
+        }
+
+        function selectAnswer(selectedIndex) {
+            if (isAnswered) return;
+            isAnswered = true;
+
+            const q = currentTicket.questions[currentQuestionIndex];
+            const isCorrect = selectedIndex === q.correct;
+
+            if (isCorrect) {
+                score++;
+                document.getElementById('current-score').textContent = score;
+            }
+
+            // Сохраняем ответ для разбора
+            userAnswers.push({
+                word: q.word,
+                options: q.options,
+                selectedIndex: selectedIndex,
+                correctIndex: q.correct,
+                isCorrect: isCorrect,
+                explanation: q.explanation
+            });
+
+            // Обновляем прогресс-бар сразу после ответа
+            const total = currentTicket.questions.length;
+            document.getElementById('progress-bar').style.width = `${((currentQuestionIndex + 1) / total) * 100}%`;
+
+            // Блокируем и стилизуем все кнопки
+            for (let i = 0; i < q.options.length; i++) {
+                const btn = document.getElementById(`opt-btn-${i}`);
+                const letter = document.getElementById(`opt-letter-${i}`);
+                btn.disabled = true;
+                btn.classList.remove('cursor-pointer');
+
+                if (i === q.correct) {
+                    btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-800');
+                    btn.classList.add('border-emerald-500', 'bg-emerald-50', 'text-emerald-900');
+                    letter.classList.remove('bg-slate-100', 'text-slate-500');
+                    letter.classList.add('bg-emerald-500', 'text-white');
+                } else if (i === selectedIndex && !isCorrect) {
+                    btn.classList.remove('border-slate-200', 'bg-white', 'text-slate-800');
+                    btn.classList.add('border-rose-500', 'bg-rose-50', 'text-rose-900');
+                    letter.classList.remove('bg-slate-100', 'text-slate-500');
+                    letter.classList.add('bg-rose-500', 'text-white');
+                } else {
+                    btn.classList.add('opacity-50');
+                }
+            }
+
+            // Показываем блок с пояснением
+            const feedbackBox = document.getElementById('feedback-box');
+            const feedbackIcon = document.getElementById('feedback-icon');
+            const feedbackTitle = document.getElementById('feedback-title');
+            const feedbackExplanation = document.getElementById('feedback-explanation');
+
+            feedbackBox.classList.remove('hidden', 'bg-emerald-50', 'border-emerald-200', 'text-emerald-900', 'bg-rose-50', 'border-rose-200', 'text-rose-900');
+
+            if (isCorrect) {
+                feedbackBox.classList.add('bg-emerald-50', 'border-emerald-200', 'text-emerald-900');
+                feedbackIcon.textContent = '✅';
+                feedbackTitle.textContent = 'Правильно!';
+            } else {
+                feedbackBox.classList.add('bg-rose-50', 'border-rose-200', 'text-rose-900');
+                feedbackIcon.textContent = '❌';
+                feedbackTitle.textContent = `Неверно. Правильный ответ: «${q.options[q.correct]}»`;
+            }
+
+            feedbackExplanation.textContent = q.explanation;
+
+            // Показываем кнопку «Далее»
+            document.getElementById('next-btn').classList.remove('hidden');
+        }
+
+        function nextQuestion() {
+            currentQuestionIndex++;
+            if (currentQuestionIndex < currentTicket.questions.length) {
+                renderQuestion();
+            } else {
+                showResults();
+            }
+        }
+
+        /* =====================================================================
+           ЭКРАН РЕЗУЛЬТАТОВ
+           ===================================================================== */
+        function showResults() {
+            const total = currentTicket.questions.length;
+            const percent = Math.round((score / total) * 100);
+            const best = saveBestScore(currentTicket.id, score);
+
+            // Оценка и мотивация
+            let emoji = '🎉';
+            let heading = 'Блестящий результат!';
+            let subtitle = 'Вы превосходно владеете русским языком и легко находите точные синонимы.';
+
+            if (percent === 100) {
+                emoji = '🏆';
+                heading = 'Идеально! 10 из 10!';
+                subtitle = 'Вы настоящий знаток современного русского языка! Так держать!';
+            } else if (percent >= 80) {
+                emoji = '🌟';
+                heading = 'Отличный результат!';
+                subtitle = 'Вы отлично ориентируетесь в англицизмах и их русских аналогах.';
+            } else if (percent >= 50) {
+                emoji = '👍';
+                heading = 'Хорошая попытка!';
+                subtitle = 'Неплохой результат, но есть куда расти. Загляните в разбор ответов ниже!';
+            } else {
+                emoji = '📚';
+                heading = 'Есть над чем поработать';
+                subtitle = 'Не расстраивайтесь! Изучите разбор ответов и попробуйте пройти билет еще раз.';
+            }
+
+            document.getElementById('result-emoji').textContent = emoji;
+            document.getElementById('result-heading').textContent = heading;
+            document.getElementById('result-subtitle').textContent = subtitle;
+            document.getElementById('result-score').textContent = `${score}/${total}`;
+            document.getElementById('result-percent').textContent = `${percent}%`;
+            document.getElementById('result-best').textContent = `${best}/${total}`;
+
+            // Рендерим список разбора ответов
+            const reviewList = document.getElementById('review-list');
+            reviewList.innerHTML = userAnswers.map((ans, idx) => `
+                <div class="p-4 rounded-2xl border ${ans.isCorrect ? 'bg-emerald-50/60 border-emerald-200' : 'bg-rose-50/60 border-rose-200'}">
+                    <div class="flex items-start justify-between gap-2 mb-1">
+                        <div class="font-bold text-slate-900">
+                            ${idx + 1}. ${ans.word}
+                        </div>
+                        <span class="text-xs font-bold px-2 py-0.5 rounded-full ${ans.isCorrect ? 'bg-emerald-200/70 text-emerald-800' : 'bg-rose-200/70 text-rose-800'}">
+                            ${ans.isCorrect ? 'Верно' : 'Ошибка'}
+                        </span>
+                    </div>
+                    <div class="text-sm text-slate-700">
+                        Ваш ответ: <strong class="${ans.isCorrect ? 'text-emerald-700' : 'text-rose-700 line-through'}">${ans.options[ans.selectedIndex]}</strong>
+                        ${!ans.isCorrect ? ` &rarr; Правильно: <strong class="text-emerald-700">${ans.options[ans.correctIndex]}</strong>` : ''}
+                    </div>
+                </div>
+            `).join('');
+
+            switchScreen('result-screen');
+        }
+
+        /* =====================================================================
+           МОДАЛЬНОЕ ОКНО СБРОСА РЕКОРДОВ
+           ===================================================================== */
+        function resetProgress() {
+            document.getElementById('reset-modal').classList.remove('hidden');
+        }
+
+        function closeResetModal() {
+            document.getElementById('reset-modal').classList.add('hidden');
+        }
+
+        function confirmResetProgress() {
+            localStorage.removeItem(STORAGE_KEY);
+            closeResetModal();
+            renderTicketsMenu();
+        }
+
+        // Инициализация приложения при загрузке
+        window.onload = function () {
+            renderTicketsMenu();
+        };
+    </script>
+</body>
+</html>
